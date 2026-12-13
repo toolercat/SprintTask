@@ -18,7 +18,7 @@
 :root{
   --bg:#EEF1F0; --panel:#FFFFFF; --fg:#13201B; --muted:#5E6B66; --line:#D7DEDB;
   --accent:#2448D8; --accent-soft:#E3E8FB; --done:#1E8A5A; --done-soft:#DDF1E7; --warn:#B86A00;
-  --a-fin:#2448D8; --a-car:#8A4BD0; --a-odoo:#C2410C; --a-hea:#1E8A5A; --a-fam:#C0306B; --a-oth:#5E6B66;
+  --a-fin:#2448D8; --a-car:#8A4BD0; --a-odoo:#C2410C; --a-prj:#0E7C86; --a-hea:#1E8A5A; --a-fam:#C0306B; --a-oth:#5E6B66;
   --f-display:"Unbounded","Golos Text",system-ui,sans-serif;
   --f-body:"Golos Text",system-ui,-apple-system,"Segoe UI",sans-serif;
   --f-num:"JetBrains Mono",ui-monospace,Menlo,monospace;
@@ -26,12 +26,12 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
   --bg:#0E1513; --panel:#16201D; --fg:#E6EEEA; --muted:#93A39C; --line:#26332F;
   --accent:#7D98FF; --accent-soft:#1D2747; --done:#4CC98E; --done-soft:#143426; --warn:#F0A43A;
-  --a-fin:#7D98FF; --a-car:#B98CF0; --a-odoo:#F08A4B; --a-hea:#4CC98E; --a-fam:#F07AA8; --a-oth:#93A39C;
+  --a-fin:#7D98FF; --a-car:#B98CF0; --a-odoo:#F08A4B; --a-prj:#3CC4CF; --a-hea:#4CC98E; --a-fam:#F07AA8; --a-oth:#93A39C;
   color-scheme:dark}}
 :root[data-theme="dark"]{
   --bg:#0E1513; --panel:#16201D; --fg:#E6EEEA; --muted:#93A39C; --line:#26332F;
   --accent:#7D98FF; --accent-soft:#1D2747; --done:#4CC98E; --done-soft:#143426; --warn:#F0A43A;
-  --a-fin:#7D98FF; --a-car:#B98CF0; --a-odoo:#F08A4B; --a-hea:#4CC98E; --a-fam:#F07AA8; --a-oth:#93A39C;
+  --a-fin:#7D98FF; --a-car:#B98CF0; --a-odoo:#F08A4B; --a-prj:#3CC4CF; --a-hea:#4CC98E; --a-fam:#F07AA8; --a-oth:#93A39C;
   color-scheme:dark}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:15px;line-height:1.5;
@@ -102,6 +102,13 @@ svg text{fill:var(--muted);font-family:var(--f-num);font-size:11px}
 .ideacard p{margin:0;color:var(--muted);overflow-wrap:anywhere}
 h3.sub{font-size:14px;margin:0}
 .btn:disabled{opacity:.6;cursor:default}
+.acc{display:grid;grid-template-columns:1fr 130px 64px;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.acc:first-child{border-top:0}
+.acc input{width:100%;text-align:right;font-family:var(--f-num)}
+.accsum{margin:0;font-family:var(--f-num);font-size:22px;font-weight:500}
+.idea-meta{font-size:12px;color:var(--muted)}
+.idea-meta a{color:var(--accent)}
+.acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
 .wrow{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .wrow:first-child{border-top:0}
 @media (max-width:560px){.stats{grid-template-columns:1fr 1fr}.road{grid-template-columns:1fr 1fr}.stat b{font-size:20px}}
@@ -112,7 +119,7 @@ h3.sub{font-size:14px;margin:0}
   <header>
     <span class="eyebrow">Місячні спринти · листопад 2026 — грудень 2027</span>
     <h1>Спринти</h1>
-    <p>Щомісяця 3–5 маленьких цілей у різних сферах і одна фінансова віха. Відмічай виконане щонеділі, капітал записуй 1-го числа.</p>
+    <p>Щомісяця 3–5 маленьких цілей. Виконану ціль відмічаєш галочкою: вона залишається закресленою. Непотрібну видаляєш.</p>
     <p class="note" id="who" hidden></p>
     <form id="pwForm" hidden>
       <input type="password" id="pwNew" placeholder="Новий пароль, мін. 8 символів" aria-label="Новий пароль" autocomplete="new-password" minlength="8" style="flex:1 1 200px">
@@ -149,80 +156,51 @@ h3.sub{font-size:14px;margin:0}
     <ul class="goals" id="goals"><li class="empty">Цілі з'являться тут, щойно план завантажиться.</li></ul>
     <form id="addForm" hidden>
       <select id="addArea" aria-label="Сфера">
-        <option value="fin">Фінанси</option><option value="car">Кар'єра</option><option value="odoo">Odoo</option>
+        <option value="prj">Проєкти</option><option value="fin">Фінанси</option><option value="car">Кар'єра</option>
         <option value="hea">Здоров'я</option><option value="oth">Інше</option>
       </select>
       <input type="text" id="addText" placeholder="Нова маленька ціль, наприклад «2 тренування на тиждень»" aria-label="Нова ціль" maxlength="140">
       <button class="btn" type="submit">Додати</button>
     </form>
     <p class="note" id="scoreNote"></p>
+    <div id="sugBox" hidden>
+      <div class="row"><h3 class="sub">Ідеї фінансових цілей від Claude</h3><span class="note" id="sugCount"></span></div>
+      <ul class="goals" id="sugs"></ul>
+      <p class="note">«У спринт» додає ціль у вибраний місяць. «Прибрати» ховає пропозицію.</p>
+    </div>
   </section>
 
   <section class="panel">
     <div class="row">
-      <h2>Odoo · 30 хв на день</h2>
-      <button class="btn" type="button" id="hbBtn" hidden>Сьогодні зроблено</button>
+      <h2>Ідеї для вайбкоду</h2>
+      <span class="note" id="idCount"></span>
     </div>
-    <div class="stats">
-      <div class="stat"><b id="hbStreak">—</b><span>днів поспіль</span></div>
-      <div class="stat"><b id="hbSprint">—</b><span id="hbSprintLbl">днів у спринті</span></div>
-      <div class="stat"><b id="hbTotal">—</b><span>годин загалом</span></div>
-    </div>
-    <div class="days" id="hbDays" aria-label="Дні спринту"></div>
-    <p class="note">Кожен квадрат — день вибраного спринту. Натисни на минулий день, щоб відмітити його заднім числом.</p>
-  </section>
-
-  <section class="panel">
-    <div class="row">
-      <h2>Ідея для вайбкодингу</h2>
-      <button class="btn" type="button" id="ideaNew">Інша ідея</button>
-    </div>
-    <div class="ideacard" aria-live="polite">
-      <div class="eyebrow" id="ideaMeta">ідея дня</div>
-      <h3 id="ideaTitle">…</h3>
-      <p id="ideaDesc"></p>
-      <div class="row" style="justify-content:flex-start"><button class="del" type="button" id="ideaSave" hidden>Зберегти в список</button></div>
-    </div>
-    <div class="row"><h3 class="sub">Збережені ідеї</h3><span class="note" id="idCount"></span></div>
-    <ul class="goals" id="ideas"><li class="empty">Тут будуть ідеї, які ти збережеш.</li></ul>
-    <p class="note">Натисни на статус, щоб перемкнути: ідея → в роботі → готово.</p>
-  </section>
-
-  <section class="panel">
-    <div class="row">
-      <h2>Вага</h2>
-      <span class="note" id="wNow"></span>
-    </div>
-    <div class="stats">
-      <div class="stat"><b id="wLast">—</b><span>остання, кг</span></div>
-      <div class="stat"><b id="wDelta">—</b><span>від першого запису</span></div>
-      <div class="stat"><b id="w30">—</b><span>за 30 днів</span></div>
-    </div>
-    <div class="chartbox"><svg id="wChart" viewBox="0 0 720 220" width="100%" role="img" aria-label="Графік ваги"></svg></div>
-    <form id="wForm" hidden>
-      <input type="date" id="wDate" aria-label="Дата">
-      <input type="number" id="wKg" placeholder="Вага, кг" aria-label="Вага в кілограмах" min="20" max="300" step="0.1" inputmode="decimal" style="flex:1 1 120px">
-      <button class="btn" type="submit">Записати</button>
+    <p class="note">Щонеділі Claude переглядає Reddit (r/SideProject, r/indiehackers, r/SaaS, r/vibecoding), Indie Hackers і Product Hunt і додає сюди нові ідеї. Ідеї не повторюються, навіть ті, що ти відхилив.</p>
+    <ul class="goals" id="ideas"><li class="empty">Ідеї з'являться після входу.</li></ul>
+    <form id="ideaForm" hidden>
+      <input type="text" id="ideaText" placeholder="Своя ідея" aria-label="Своя ідея" maxlength="200">
+      <button class="btn" type="submit">Додати</button>
     </form>
-    <ul class="goals" id="wList"></ul>
+    <p class="note">«Беру» → в роботі → готово. «Не цікаво» ховає ідею, але Claude її пам'ятає й більше не запропонує.</p>
   </section>
 
   <section class="panel">
     <div class="row">
-      <h2>Капітал</h2>
+      <h2>Рахунки</h2>
       <span class="note" id="capNow"></span>
     </div>
+    <form id="capForm" hidden style="flex-direction:column;gap:0">
+      <div id="accs" class="goals"></div>
+      <div class="row" style="padding-top:12px;align-items:center">
+        <label class="note" style="display:flex;align-items:center;gap:6px">1 $ = <input type="number" id="capRate" value="" placeholder="авто" min="0" step="0.0001" inputmode="decimal" aria-label="Курс долара в євро" style="width:90px"> €</label>
+        <button class="btn" type="submit">Зберегти</button>
+      </div>
+    </form>
+    <p id="capSum" class="accsum"></p>
+    <p class="note" id="capMsg"></p>
     <div class="chartbox"><svg id="chart" viewBox="0 0 720 260" width="100%" role="img" aria-label="Графік капіталу проти плану"></svg></div>
     <div class="legend"><span><i style="background:var(--accent)"></i>факт</span><span><i style="background:var(--muted);opacity:.6"></i>план</span></div>
-    <form id="capForm" hidden>
-      <input type="month" id="capMonth" aria-label="Місяць">
-      <input type="number" id="capEur" placeholder="В євро, €" aria-label="Сума в євро" min="0" step="any" inputmode="decimal" style="flex:1 1 120px">
-      <input type="number" id="capUsd" placeholder="В доларах, $" aria-label="Сума в доларах" min="0" step="any" inputmode="decimal" style="flex:1 1 120px">
-      <label class="note" style="display:flex;align-items:center;gap:6px">1 $ = <input type="number" id="capRate" value="" placeholder="авто" min="0" step="0.0001" inputmode="decimal" aria-label="Курс долара в євро" style="width:90px"> €</label>
-      <button class="btn" type="submit">Записати</button>
-    </form>
-    <p class="note" id="capSum" style="color:var(--fg);font-weight:600"></p>
-    <p class="note">Рахуй увесь капітал: банк, крипту, USDT. Долари і USDT перераховуються в євро за курсом зліва, і сторінка його запам’ятовує.</p>
+    <p class="note">Заповнюй, коли захочеш, хоч раз на кілька місяців. Сума за місяць іде в графік.</p>
   </section>
 
   <section class="panel">
@@ -234,11 +212,10 @@ h3.sub{font-size:14px;margin:0}
     <h2>Правила</h2>
     <ol class="rules">
       <li><b>3–5 цілей на місяць</b>, кожна маленька і бінарна: зроблено або ні.</li>
-      <li><b>Odoo щодня по 30 хвилин.</b> 22 дні з місяця — це добрий результат, пропуски нормальні.</li>
       <li><b>Щонеділі 10 хвилин:</b> відмітити виконане, вибрати, що робиш цього тижня.</li>
       <li><b>70–80% — добрий спринт.</b> 100% означає, що цілі були надто легкі.</li>
       <li><b>Невиконане не переноситься автоматично.</b> На старті спринту вирішуєш, чи воно ще важливе.</li>
-      <li><b>Нова ідея посеред спринту</b> записується на наступний, а не додається в поточний.</li>
+      <li><b>Нова ідея посеред спринту</b> записується в ідеї, а не додається в поточні цілі.</li>
     </ol>
   </section>
 </div>
@@ -284,9 +261,9 @@ h3.sub{font-size:14px;margin:0}
 </script>
 <script>
 (function(){
-  const AREAS={fin:["Фінанси","--a-fin"],car:["Кар'єра","--a-car"],odoo:["Odoo","--a-odoo"],hea:["Здоров'я","--a-hea"],fam:["Сім'я","--a-fam"],oth:["Інше","--a-oth"]};
+  const AREAS={prj:["Проєкти","--a-prj"],fin:["Фінанси","--a-fin"],car:["Кар'єра","--a-car"],odoo:["Odoo","--a-odoo"],hea:["Здоров'я","--a-hea"],fam:["Сім'я","--a-fam"],oth:["Інше","--a-oth"]};
   const MONTHS=["січ","лют","бер","кві","тра","чер","лип","сер","вер","жов","лис","гру"];
-  const st={sprints:[],goals:[],capital:[],meta:null,habit:{days:[]},ideas:[],weight:[],sel:null,canWrite:false,loaded:false};
+  const st={sprints:[],goals:[],capital:[],meta:null,ideas:[],sugs:[],acc:null,sel:null,canWrite:false,loaded:false};
   let db=null;
   const $=id=>document.getElementById(id);
   const fmt=n=>Math.round(n).toLocaleString("uk-UA").replace(/ /g," ");
@@ -319,7 +296,7 @@ h3.sub{font-size:14px;margin:0}
     const bar=$("scoreBar"); bar.classList.toggle("done",pct>=70); bar.firstElementChild.style.width=pct+"%";
     $("scoreNote").textContent=!sc.total?"":pct>=100?"Усе виконано. Наступного разу можна взяти трохи амбітніші цілі.":pct>=70?pct+"% — добрий спринт.":"Ціль спринту — 70–80%. Зараз "+pct+"%.";
     const ul=$("goals"); ul.innerHTML="";
-    const list=st.goals.filter(x=>x.sprint===s.n).sort((a,b)=>(a.order??0)-(b.order??0));
+    const list=st.goals.filter(x=>x.sprint===s.n).sort((a,b)=>(a.done?1:0)-(b.done?1:0)||(a.order??0)-(b.order??0));
     if(!list.length){ul.innerHTML='<li class="empty">Цілей на цей спринт ще немає'+(st.canWrite?". Додай першу нижче.":".")+'</li>'}
     for(const g of list){
       const li=document.createElement("li"); li.className="goal"+(g.done?" is-done":"");
@@ -376,149 +353,98 @@ h3.sub{font-size:14px;margin:0}
       const e=act[act.length-1]; s+='<circle cx="'+x(e[0])+'" cy="'+y(e[1])+'" r="5" fill="var(--accent)"/><text x="'+Math.min(x(e[0]),W-R-40)+'" y="'+(y(e[1])-12)+'" text-anchor="middle" style="fill:var(--fg)">'+fmtK(e[1])+'</text>';
     }
     svg.innerHTML=s;
-    const last=[...st.capital].sort((a,b)=>a.month<b.month?1:-1)[0];
-    if(last){const [yy,mm]=last.month.split("-");$("capNow").textContent="Останній запис: "+fmt(last.amount)+" €"+(last.usd?" (з них "+fmt(last.usd)+" $)":"")+" · "+MONTHS[+mm-1]+" "+yy}
   }
 
   const iso=x=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
-  function setDay(day,on){
-    if(!db||!st.canWrite)return;
-    const set=new Set(st.habit.days||[]); on?set.add(day):set.delete(day);
-    db.doc("habits/odoo").set({title:"Odoo 30 хв",minutes:30,days:[...set].sort()}).catch(()=>{});
-  }
-  function renderHabit(){
-    const days=new Set(st.habit.days||[]); const t=iso(today);
-    let streak=0; const c=new Date(today); if(!days.has(t))c.setDate(c.getDate()-1);
-    while(days.has(iso(c))){streak++;c.setDate(c.getDate()-1)}
-    $("hbStreak").textContent=streak; $("hbTotal").textContent=(days.size*0.5).toString().replace(".",",");
-    const s=st.sprints.find(x=>x.n===st.sel), box=$("hbDays"); box.innerHTML="";
-    const btn=$("hbBtn"); btn.hidden=!st.canWrite; btn.textContent=days.has(t)?"Сьогодні ✓":"Сьогодні зроблено";
-    btn.onclick=()=>setDay(t,!days.has(t));
-    if(!s){$("hbSprint").textContent="—";return}
-    let inS=0,total=0; const x=d(s.start);
-    while(x<=d(s.end)){
-      const k=iso(x); total++; if(days.has(k))inS++;
-      const b=document.createElement("button"); b.type="button"; b.className="day"+(days.has(k)?" on":"")+(k===t?" today":"");
-      b.textContent=x.getDate(); b.title=dd(k)+(days.has(k)?" · зроблено":"");
-      b.setAttribute("aria-label",dd(k)+(days.has(k)?", зроблено":", не відмічено"));
-      b.disabled=!st.canWrite||x>today; b.onclick=()=>setDay(k,!days.has(k));
-      box.append(b); x.setDate(x.getDate()+1);
-    }
-    $("hbSprint").textContent=inS+" / "+total; $("hbSprintLbl").textContent="днів у спринті (мета 22)";
-  }
-  const IST={idea:"ідея",wip:"в роботі",done:"готово"}, NEXT={idea:"wip",wip:"done",done:"idea"};
+  const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
+  function confirmBtn(label,fn){const b=el("button","del",label);b.type="button";
+    b.onclick=()=>{if(!b.classList.contains("confirm")){b.classList.add("confirm");b.textContent="Точно?";setTimeout(()=>{b.classList.remove("confirm");b.textContent=label},3000);return}fn()};return b}
+  function smallBtn(label,fn){const b=el("button","del",label);b.type="button";b.onclick=fn;return b}
+
+  /* Ідеї для вайбкоду. status: new (від Claude) → wip → done; no = відхилено (приховано, але лишається для перевірки на повтори). */
+  const IST={new:"нова",idea:"ідея",wip:"в роботі",done:"готово"};
   function renderIdeas(){
     const ul=$("ideas"); ul.innerHTML="";
-    const ord={wip:0,idea:1,done:2};
-    const list=[...st.ideas].sort((a,b)=>(ord[a.status]??1)-(ord[b.status]??1)||(b.created||0)-(a.created||0));
-    $("idCount").textContent=list.length?"Ідей: "+list.length:"";
-    if(!list.length&&st.loaded) ul.innerHTML='<li class="empty">Ідей поки немає'+(st.canWrite?". Запиши першу нижче.":".")+'</li>';
+    const ord={wip:0,new:1,idea:1,done:2};
+    const vis=st.ideas.filter(x=>x.status!=="no");
+    const list=vis.sort((a,b)=>(ord[a.status]??1)-(ord[b.status]??1)||(b.created||0)-(a.created||0));
+    const hid=st.ideas.length-vis.length;
+    $("idCount").textContent=list.length?"Ідей: "+list.length+(hid?" · відхилено "+hid:""):"";
+    if(!list.length&&st.loaded) ul.innerHTML='<li class="empty">Ідей поки немає. Перша партія прийде в неділю.</li>';
     for(const it of list){
-      const li=document.createElement("li"); li.className="goal"+(it.status==="done"?" is-done":"");
-      const p=document.createElement("button"); p.type="button"; p.className="pill st"+(it.status==="wip"?" now":it.status==="done"?" ok":"");
-      p.textContent=IST[it.status]||IST.idea; p.disabled=!st.canWrite; p.title="Змінити статус";
-      p.onclick=()=>db&&db.doc("ideas/"+it.id).update({status:NEXT[it.status]||"wip"}).catch(()=>{});
-      const t=document.createElement("div"); t.className="txt"; const tx=document.createElement("span"); tx.textContent=it.text; t.append(tx);
+      const li=el("li","goal"+(it.status==="done"?" is-done":""));
+      const p=el("span","pill"+(it.status==="wip"?" now":it.status==="done"?" ok":""),IST[it.status]||"ідея");p.style.alignSelf="start";
+      const t=el("div","txt");
+      const title=el("span",null,it.title||it.text||"");title.style.fontWeight="600";t.append(title);
+      if(it.pitch)t.append(el("span",null,it.pitch));
+      if(it.why){const w=el("span","idea-meta","Чому: "+it.why);t.append(w)}
+      const meta=el("span","idea-meta");
+      if(it.source){if(it.url&&/^https:\/\//.test(it.url)){const a=el("a",null,it.source);a.href=it.url;a.target="_blank";a.rel="noopener";meta.append(a)}else meta.append(document.createTextNode(it.source))}
+      if(it.stack)meta.append(document.createTextNode((it.source?" · ":"")+it.stack));
+      if(meta.childNodes.length)t.append(meta);
       li.append(p,t);
-      if(st.canWrite){const del=document.createElement("button");del.className="del";del.type="button";del.textContent="Видалити";
-        del.onclick=()=>{if(!del.classList.contains("confirm")){del.classList.add("confirm");del.textContent="Точно?";setTimeout(()=>{del.classList.remove("confirm");del.textContent="Видалити"},3000);return}
-          db.doc("ideas/"+it.id).delete().catch(()=>{})};li.append(del)} else li.append(document.createElement("span"));
-      ul.append(li);
+      const acts=el("div","acts");
+      if(st.canWrite){
+        const up=d=>db.doc("ideas/"+it.id).update(d).catch(()=>{});
+        if(it.status==="new"||it.status==="idea"||!it.status){acts.append(smallBtn("Беру",()=>up({status:"wip"})),smallBtn("Не цікаво",()=>up({status:"no"})))}
+        else if(it.status==="wip"){acts.append(smallBtn("Готово",()=>up({status:"done"})),smallBtn("Назад",()=>up({status:"idea"})))}
+        else acts.append(smallBtn("Повернути",()=>up({status:"wip"})));
+      }
+      li.append(acts); ul.append(li);
+    }
+    $("ideaForm").hidden=!st.canWrite;
+  }
+  $("ideaForm").addEventListener("submit",e=>{e.preventDefault();const t=$("ideaText").value.trim();if(!t||!db)return;
+    db.collection("ideas").add({title:t,status:"idea",by:"me",created:Date.now()}).then(()=>{$("ideaText").value=""}).catch(()=>{})});
+
+  /* Пропозиції фінансових цілей від Claude: колекція sugs {text, why, status:new|added|no}. */
+  function renderSugs(){
+    const list=st.sugs.filter(x=>x.status==="new").sort((a,b)=>(b.created||0)-(a.created||0));
+    $("sugBox").hidden=!list.length||!st.canWrite; const ul=$("sugs"); ul.innerHTML="";
+    $("sugCount").textContent=list.length?list.length+" шт.":"";
+    for(const g of list){
+      const li=el("li","goal"); const lab=el("span","area","Фінанси");lab.style.color="var(--a-fin)";
+      const t=el("div","txt"); t.append(lab,el("span",null,g.text)); if(g.why)t.append(el("span","idea-meta",g.why));
+      const acts=el("div","acts");
+      acts.append(smallBtn("У спринт",()=>{const n=st.goals.filter(x=>x.sprint===st.sel).reduce((m,x)=>Math.max(m,x.order??0),0)+1;
+        db.collection("goals").add({sprint:st.sel,area:"fin",text:g.text,done:false,order:n}).then(()=>db.doc("sugs/"+g.id).update({status:"added",sprint:st.sel})).catch(()=>{})}),
+        smallBtn("Прибрати",()=>db.doc("sugs/"+g.id).update({status:"no"}).catch(()=>{})));
+      li.append(el("span"),t,acts); ul.append(li);
     }
   }
-  const IDEAS=[
-    ["Трекер підписок з нагадуваннями","Вносиш усі підписки, сторінка рахує, скільки йде на місяць, і за 3 дні до списання шле нагадування."],
-    ["Бот «що приготувати з того, що є»","Фотографуєш холодильник або пишеш продукти, бот пропонує 3 страви і список, чого бракує."],
-    ["Калькулятор розмитнення авто","Вводиш рік, об’єм і ціну на аукціоні, отримуєш повну вартість під ключ з доставкою і митом."],
-    ["Дашборд статусів сервісів","Одна сторінка, яка пінгує статус-сторінки сервісів, якими користуєшся, і показує, хто зараз лежить."],
-    ["Генератор тест-кейсів з ТЗ","Вставляєш опис фічі, отримуєш чекліст позитивних, негативних і граничних кейсів."],
-    ["Мапа спортивних майданчиків міста","Карта кортів з цінами, годинами і кнопкою «знайти партнера на гру»."],
-    ["Спільний бюджет на двох","Кожен вносить витрати з телефона, сторінка показує, хто кому винен і куди йдуть гроші."],
-    ["Валідатор HMAC-підписів вебхуків","Вставляєш payload, секрет і підпис, сторінка показує, чи збігається, і де саме помилка."],
-    ["Таймер «30 хвилин навчання» зі стріком","Помодоро-таймер, який веде серію днів і показує теплову карту, як на GitHub."],
-    ["Конвертер чеків у таблицю","Фото чека перетворюється на рядки з категоріями, які можна скопіювати в Excel."],
-    ["Планувальник поїздки за бюджетом","Вказуєш місто, дати і суму, отримуєш план по днях з орієнтовними витратами."],
-    ["Журнал обслуговування авто","Записуєш заміни масла, фільтрів і ремонти, сторінка нагадує, коли наступне ТО."],
-    ["Трекер прочитаних книг з цитатами","Додаєш книгу, позначаєш прогрес і зберігаєш найкращі думки, наприкінці року отримуєш підсумок."],
-    ["Генератор ідей для побачень у твоєму місті","Обираєш бюджет і настрій, отримуєш ідею на вечір з конкретним місцем."],
-    ["Odoo-модуль «онлайн-запис на послуги»","Клієнт обирає послугу і час на сайті, запис падає в календар виконавця в Odoo."],
-    ["Порівняння кешбеку карток","Вносиш свої карти і категорії витрат, сторінка підказує, якою картою платити де."],
-    ["Мінімалістичний CRM для фрилансу","Список лідів з Upwork, статуси, наступний крок і нагадування написати клієнту."],
-    ["Шаблонізатор відповідей сапорту","Набір типових відповідей з підстановкою даних клієнта і кнопкою «скопіювати»."],
-    ["Тренер англійської на 10 хвилин","Щодня 5 нових слів з твоєї сфери і міні-діалог, у якому їх треба використати."],
-    ["Калькулятор складних відсотків для S&P 500","Показує, скільки буде через 5, 10 і 20 років при щомісячному внеску."],
-    ["Бот-нагадувач про документи","Зберігає дати закінчення паспорта, страховки, техогляду і пише за місяць до кінця."],
-    ["Сторінка «що подарувати»","Список ідей подарунків для близьких з бюджетом і датами свят."],
-    ["Логер сну і енергії","Ввечері оцінюєш день за трьома шкалами, через місяць бачиш, від чого залежить енергія."],
-    ["Мок-сервер для вебхуків","Сторінка, яка приймає тестові вебхуки, показує їх у реальному часі і дає відповісти потрібним кодом."]
-  ];
-  const THEMES=["фінанси","фітнес","подорожі","автомобілі","платежі і фінтех","продуктивність","навчання","дім і побут","стосунки","маленький бізнес","QA і тестування","Odoo і ERP","розваги","здоров’я і сон","кулінарія"];
-  let cur=null, sample=null, gen=false;
-  function showIdea(i){cur=i;$("ideaTitle").textContent=i.title;$("ideaDesc").textContent=i.pitch;$("ideaMeta").textContent=i.meta||"ідея";const sv=$("ideaSave");sv.hidden=!st.canWrite;sv.disabled=false;sv.textContent="Зберегти в список"}
-  function pickLocal(){let i,k=0;do{i=IDEAS[Math.floor(Math.random()*IDEAS.length)];k++}while(cur&&i[0]===cur.title&&k<10);showIdea({title:i[0],pitch:i[1],meta:"з добірки"})}
-  async function newIdea(){
-    if(gen)return;
-    if(!sample){pickLocal();return}
-    const btn=$("ideaNew"); gen=true; btn.disabled=true; btn.textContent="Думаю…";
-    const th=THEMES[Math.floor(Math.random()*THEMES.length)];
-    const seen=[...st.ideas.map(x=>x.text),cur?cur.title:""].filter(Boolean).slice(0,30).join("; ");
-    try{
-      const r=await sample.json("Придумай одну випадкову ідею невеликого пет-проєкту, який одна людина може завайбкодити з AI за 1–3 вечори. Стиль як у постах на Reddit у r/SideProject і r/vibecoding: конкретна корисна штука, не банальний to-do list чи погодний віджет. Тема: "+th+". Не повторюй ці ідеї: "+(seen||"немає")+". Випадкове число для різноманіття: "+Math.floor(Math.random()*1e6)+". Відповідай лише JSON без пояснень: {\"title\":\"назва до 7 слів українською\",\"pitch\":\"1–2 речення українською: що робить і для кого\",\"stack\":\"стек у 2–4 словах\"}",{cache:false,modelTier:"quick"});
-      if(r&&r.title) showIdea({title:String(r.title),pitch:String(r.pitch||""),meta:"тема: "+th+(r.stack?" · "+String(r.stack):"")}); else pickLocal();
-    }catch(e){ if(e&&(e.code==="not_granted"))sample=null; pickLocal() }
-    gen=false; btn.disabled=false; btn.textContent="Інша ідея";
-  }
-  $("ideaNew").onclick=newIdea;
-  $("ideaSave").onclick=()=>{if(!cur||!db)return;const sv=$("ideaSave");sv.disabled=true;
-    db.collection("ideas").add({text:cur.title+(cur.pitch?" — "+cur.pitch:""),status:"idea",created:Date.now()}).then(()=>{sv.textContent="Збережено ✓"}).catch(()=>{sv.disabled=false;sv.textContent="Не вдалося, ще раз"})};
-  pickLocal();
 
-  const kg=n=>n.toFixed(1).replace(".",",");
-  const sgn=n=>(n>0?"+":n<0?"−":"")+kg(Math.abs(n));
-  function renderWeight(){
-    const pts=[...st.weight].filter(w=>w.date&&w.kg>0).sort((a,b)=>a.date<b.date?-1:1);
-    const svg=$("wChart"),W=720,H=220,L=44,R=16,T=16,B=28;
-    const list=$("wList"); list.innerHTML="";
-    if(!pts.length){svg.innerHTML='<text x="360" y="110" text-anchor="middle">Графік з’явиться після першого запису ваги</text>';$("wLast").textContent="—";$("wDelta").textContent="—";$("w30").textContent="—";$("wNow").textContent="";return}
-    const tm=s=>d(s).getTime(), last=pts[pts.length-1], first=pts[0];
-    $("wLast").textContent=kg(last.kg);
-    $("wDelta").textContent=pts.length>1?sgn(last.kg-first.kg):"—";
-    const lim=tm(last.date)-30*864e5, base=pts.find(p=>tm(p.date)>=lim);
-    $("w30").textContent=base&&base!==last?sgn(last.kg-base.kg):"—";
-    $("wNow").textContent="Останній запис: "+dd(last.date);
-    let t0=tm(first.date),t1=tm(last.date); if(t1===t0){t0-=3*864e5;t1+=3*864e5}
-    const ks=pts.map(p=>p.kg); let lo=Math.floor(Math.min(...ks)-1), hi=Math.ceil(Math.max(...ks)+1);
-    const step=Math.max(1,Math.ceil((hi-lo)/5));
-    const x=v=>L+(v-t0)/(t1-t0)*(W-L-R), y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
-    let s="";
-    for(let v=lo;v<=hi;v+=step) s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(L-8)+'" y="'+(y(v)+4)+'" text-anchor="end">'+v+'</text>';
-    for(let i=0;i<=4;i++){const tt=t0+(t1-t0)*i/4;s+='<text x="'+x(tt)+'" y="'+(H-8)+'" text-anchor="'+(i===0?"start":i===4?"end":"middle")+'">'+dd(iso(new Date(tt)))+'</text>'}
-    const poly=pts.map(p=>x(tm(p.date))+","+y(p.kg)).join(" ");
-    if(pts.length>1) s+='<polyline fill="none" stroke="var(--a-hea)" stroke-width="2.5" stroke-linejoin="round" points="'+poly+'"/>';
-    for(const p of pts) s+='<circle cx="'+x(tm(p.date))+'" cy="'+y(p.kg)+'" r="3" fill="var(--a-hea)"/>';
-    s+='<text x="'+Math.min(Math.max(x(tm(last.date)),L+20),W-R-20)+'" y="'+(y(last.kg)-10)+'" text-anchor="middle" style="fill:var(--fg)">'+kg(last.kg)+'</text>';
-    svg.innerHTML=s;
-    for(const p of pts.slice(-5).reverse()){
-      const li=document.createElement("li"); li.className="wrow";
-      const a=document.createElement("span"); a.textContent=dd(p.date)+" "+d(p.date).getFullYear();
-      const b=document.createElement("span"); b.className="num"; b.textContent=kg(p.kg)+" кг";
-      li.append(a,b);
-      if(st.canWrite){const del=document.createElement("button");del.className="del";del.type="button";del.textContent="Видалити";
-        del.onclick=()=>{if(!del.classList.contains("confirm")){del.classList.add("confirm");del.textContent="Точно?";setTimeout(()=>{del.classList.remove("confirm");del.textContent="Видалити"},3000);return}
-          db.doc("weight/"+p.id).delete().catch(()=>{})};li.append(del)} else li.append(document.createElement("span"));
-      list.append(li);
+  /* Рахунки: поточні залишки і загальна сума в євро. */
+  const ACCS=[["revolut","Revolut","EUR"],["crypto","Крипта","USD"],["wb","WB","USD"],["wirex","Wirex","EUR"],["eurobank","Eurobank","EUR"]];
+  let accBuilt=false, accDirty=false;
+  function buildAccs(){
+    const box=$("accs"); box.innerHTML="";
+    for(const [k,name,cur] of ACCS){
+      const r=el("div","acc"); r.append(el("span",null,name));
+      const inp=el("input");inp.type="number";inp.id="acc_"+k;inp.min="0";inp.step="any";inp.inputMode="decimal";inp.placeholder="0";inp.setAttribute("aria-label",name+", сума");
+      const sel=el("select");sel.id="cur_"+k;sel.setAttribute("aria-label",name+", валюта");
+      for(const c of ["EUR","USD"]){const o=el("option",null,c==="EUR"?"€":"$");o.value=c;sel.append(o)} sel.value=cur;
+      inp.addEventListener("input",()=>{accDirty=true;capTotal()}); sel.addEventListener("change",()=>{accDirty=true;capTotal()});
+      r.append(inp,sel); box.append(r);
     }
+    accBuilt=true;
   }
-  function renderAll(){renderSprint();renderHabit();renderIdeas();renderWeight();renderRoad();renderChart();$("capForm").hidden=!st.canWrite;$("wForm").hidden=!st.canWrite;$("ideaSave").hidden=!st.canWrite||!cur}
-
-  const nowM=today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0"); $("capMonth").value=nowM;
+  function fillAccs(){
+    if(!accBuilt)buildAccs(); if(accDirty||!st.acc||!st.acc.items)return;
+    for(const [k] of ACCS){const it=st.acc.items[k];if(!it)continue;$("acc_"+k).value=it.v||"";$("cur_"+k).value=it.cur||"EUR"}
+    if(st.acc.rate&&!rateTouched)$("capRate").value=st.acc.rate;
+    capTotal();
+  }
+  function renderAcc(){
+    fillAccs(); $("capForm").hidden=!st.canWrite;
+    if(st.acc&&st.acc.updated){$("capNow").textContent="Оновлено "+dd(st.acc.updated)+" "+d(st.acc.updated).getFullYear()}
+    else{const last=[...st.capital].sort((a,b)=>a.month<b.month?1:-1)[0];
+      if(last){const [yy,mm]=last.month.split("-");$("capNow").textContent="Останній запис: "+fmt(last.amount)+" € · "+MONTHS[+mm-1]+" "+yy}}
+  }
+  function renderAll(){renderSprint();renderSugs();renderIdeas();renderRoad();renderChart();renderAcc()}
 
   $("addForm").addEventListener("submit",e=>{e.preventDefault();const t=$("addText").value.trim();if(!t||!db)return;
     const n=st.goals.filter(g=>g.sprint===st.sel).reduce((m,g)=>Math.max(m,g.order??0),0)+1;
     db.collection("goals").add({sprint:st.sel,area:$("addArea").value,text:t,done:false,order:n}).then(()=>{$("addText").value=""}).catch(()=>{$("scoreNote").textContent="Не вдалося зберегти ціль. Спробуй ще раз."})});
-  $("wDate").value=iso(today);
-  $("wForm").addEventListener("submit",e=>{e.preventDefault();const dt=$("wDate").value,v=Number(String($("wKg").value).replace(",","."));if(!dt||!(v>20&&v<300)||!db)return;
-    db.doc("weight/"+dt).set({date:dt,kg:Math.round(v*10)/10}).then(()=>{$("wKg").value=""}).catch(()=>{$("wNow").textContent="Не вдалося зберегти вагу."})});
   const num=id=>Number(String($(id).value).replace(",","."))||0;
   let rateTouched=false, rateInfo=null;
   async function getRate(){
@@ -542,17 +468,28 @@ h3.sub{font-size:14px;margin:0}
     else $("rateNote").textContent="Не вдалося отримати курс, впиши вручну.";
     capTotal();
   }
-  function capTotal(){const e=num("capEur"),u=num("capUsd"),r=num("capRate"),t=e+u*r;
-    $("capSum").textContent=(e||u)?"Разом: "+fmt(t)+" €"+(u?" ("+fmt(e)+" € + "+fmt(u)+" $ × "+r+")":""):"";return {e,u,r,t}}
-  ["capEur","capUsd","capRate"].forEach(i=>$(i).addEventListener("input",()=>{if(i==="capRate")rateTouched=true;capTotal()}));
-  $("capForm").addEventListener("submit",async e=>{e.preventDefault();const mo=$("capMonth").value;if(!mo||!db)return;
+  function capTotal(){
+    if(!accBuilt)buildAccs();
+    const r=num("capRate"); let eur=0,usd=0; const items={};
+    for(const [k] of ACCS){const v=num("acc_"+k),c=$("cur_"+k).value;items[k]={v,cur:c};if(c==="USD")usd+=v;else eur+=v}
+    const t=eur+usd*r;
+    $("capSum").textContent=(eur||usd)?"Разом: "+fmt(t)+" €":"Разом: —";
+    return {eur,usd,r,t,items};
+  }
+  $("capRate").addEventListener("input",()=>{rateTouched=true;capTotal()});
+  $("capForm").addEventListener("submit",async e=>{e.preventDefault();if(!db)return;
     const btn=$("capForm").querySelector("button[type=submit]");
-    if(num("capUsd")>0&&!rateTouched){btn.disabled=true;btn.textContent="Беру курс…";await refreshRate();btn.disabled=false;btn.textContent="Записати"}
-    const c=capTotal();if(!(c.t>0)||(c.u>0&&!(c.r>0)))return;
-    db.doc("capital/"+mo).set({month:mo,amount:Math.round(c.t),eur:c.e,usd:c.u,rate:c.r,rateDate:rateInfo&&!rateTouched?rateInfo.date:"вручну"}).then(()=>{$("capEur").value="";$("capUsd").value="";$("capSum").textContent="";rateTouched=false})
-      .catch(()=>{$("capNow").textContent="Не вдалося зберегти суму."})});
-  $("capSum").insertAdjacentHTML("afterend",'<p class="note" id="rateNote"></p>');
-  refreshRate();
+    let c=capTotal(); if(c.usd>0&&!(c.r>0)){btn.disabled=true;btn.textContent="Беру курс…";await refreshRate();btn.disabled=false;btn.textContent="Зберегти";c=capTotal()}
+    if(!(c.t>0)||(c.usd>0&&!(c.r>0))){$("capMsg").textContent="Впиши хоча б одну суму і курс долара.";return}
+    const day=iso(new Date()), mo=day.slice(0,7);
+    try{
+      await db.doc("accounts/current").set({items:c.items,rate:c.r,total:Math.round(c.t),updated:day});
+      await db.doc("capital/"+mo).set({month:mo,amount:Math.round(c.t),eur:c.eur,usd:c.usd,rate:c.r,parts:c.items});
+      accDirty=false; $("capMsg").textContent="Збережено ✓"; setTimeout(()=>{$("capMsg").textContent=""},2500);
+    }catch(_){$("capMsg").textContent="Не вдалося зберегти."}
+  });
+  $("capMsg").insertAdjacentHTML("afterend",'<p class="note" id="rateNote"></p>');
+  buildAccs(); refreshRate();
 
   renderAll();
 
@@ -584,8 +521,8 @@ h3.sub{font-size:14px;margin:0}
     snapList(db.collection("goals"),"goals");
     snapList(db.collection("capital"),"capital");
     snapList(db.collection("ideas"),"ideas");
-    snapList(db.collection("weight"),"weight");
-    db.doc("habits/odoo").onSnapshot(s=>{st.habit=s.exists?s.data():{days:[]};renderAll()},()=>{});
+    snapList(db.collection("sugs"),"sugs");
+    db.doc("accounts/current").onSnapshot(s=>{st.acc=s.exists?s.data():null;renderAll()},()=>{});
     db.doc("meta/plan").onSnapshot(s=>{st.meta=s.exists?s.data():null;renderAll()},()=>{});
   })();
 })();
