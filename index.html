@@ -109,6 +109,15 @@ h3.sub{font-size:14px;margin:0}
 .acc input{width:100%;text-align:right;font-family:var(--f-num)}
 #capMsg:empty,#rateNote:empty{display:none}
 #capForm+#capSum{margin-top:-4px}
+.cg-sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.cg-sum b{display:block;font-family:var(--f-num);font-size:20px;font-weight:500}
+.cg-sum span{font-size:12px;color:var(--muted)}
+.legend{align-items:center}
+.cg-sum .up{color:var(--done)} .cg-sum .down{color:var(--warn)}
+#chart text{font-size:12px}
+#chart .lbl{fill:var(--fg);font-weight:600}
+.legend i.dash{background:repeating-linear-gradient(90deg,var(--muted) 0 4px,transparent 4px 7px)}
+.legend i.dot{width:9px;height:9px;border-radius:50%;border:2px solid var(--accent);background:var(--panel);vertical-align:-1px}
 .accsum{margin:0;font-family:var(--f-num);font-size:22px;font-weight:500}
 .idea-meta{font-size:12px;color:var(--muted)}
 .idea-meta a{color:var(--accent)}
@@ -202,8 +211,9 @@ h3.sub{font-size:14px;margin:0}
     </form>
     <p id="capSum" class="accsum"></p>
     <p class="note" id="capMsg"></p>
-    <div class="chartbox"><svg id="chart" viewBox="0 0 720 260" width="100%" role="img" aria-label="Графік капіталу проти плану"></svg></div>
-    <div class="legend"><span><i style="background:var(--accent)"></i>факт</span><span><i style="background:var(--muted);opacity:.6"></i>план</span></div>
+    <div class="cg-sum" id="cgSum"></div>
+    <div class="chartbox" id="chartBox"><svg id="chart" width="100%" height="220" role="img" aria-label="Графік капіталу проти плану"></svg></div>
+    <div class="legend"><span><i style="background:var(--accent)"></i>факт</span><span><i class="dash"></i>план</span><span><i class="dot"></i>наступна віха</span><span style="margin-left:auto;display:flex;gap:4px"><button type="button" class="pill st now" id="rng6">6 міс</button><button type="button" class="pill st" id="rngAll">весь план</button></span></div>
     <p class="note">Заповнюй, коли захочеш, хоч раз на кілька місяців. Сума за місяць іде в графік.</p>
   </section>
 
@@ -336,28 +346,66 @@ h3.sub{font-size:14px;margin:0}
   }
 
   function renderChart(){
-    const svg=$("chart"); const W=720,H=260,L=48,R=16,T=14,B=30;
-    const m=st.meta; if(!m||!st.sprints.length){svg.innerHTML='<text x="'+W/2+'" y="'+H/2+'" text-anchor="middle">Графік з\'явиться після першого запису капіталу</text>';return}
+    const svg=$("chart"), box=$("chartBox");
+    const W=Math.max(300,Math.round(box.clientWidth||600)), H=W<500?210:250, L=40,R=46,T=22,B=26;
+    svg.setAttribute("viewBox","0 0 "+W+" "+H); svg.setAttribute("height",H);
+    const m=st.meta;
+    if(!m||!st.sprints.length){svg.innerHTML='<text x="'+W/2+'" y="'+H/2+'" text-anchor="middle">Графік з\'явиться після першого запису</text>';$("cgSum").innerHTML="";return}
     const mi=s=>{const [y,mo]=s.split("-").map(Number);return y*12+mo-1};
-    const m0=mi(m.startMonth), m1=mi(st.sprints[st.sprints.length-1].end.slice(0,7));
-    const plan=[[m0,m.startCapital],...st.sprints.map(s=>[mi(s.end.slice(0,7)),s.target])];
+    const m0=mi(m.startMonth), mEnd=mi(st.sprints[st.sprints.length-1].end.slice(0,7));
+    const nowI0=today.getFullYear()*12+today.getMonth();
+    const m1=chartAll?mEnd:Math.min(mEnd,Math.max(nowI0+6,m0+6));
+    const planAll=[[m0,m.startCapital],...st.sprints.map(s=>[mi(s.end.slice(0,7)),s.target])].filter(p=>p[0]>=m0).sort((a,b)=>a[0]-b[0]);
+    const plan=planAll.filter(p=>p[0]<=m1);
     const act=st.capital.map(c=>[mi(c.month),c.amount]).filter(p=>p[0]>=m0&&p[0]<=m1).sort((a,b)=>a[0]-b[0]);
+    const nowI=today.getFullYear()*12+today.getMonth();
+    const planAt=k=>{let a=planAll[0],b=planAll[planAll.length-1];for(let i=0;i<planAll.length-1;i++)if(planAll[i][0]<=k&&k<=planAll[i+1][0]){a=planAll[i];b=planAll[i+1];break}
+      return b[0]===a[0]?a[1]:a[1]+(b[1]-a[1])*(k-a[0])/(b[0]-a[0])};
+    const next=planAll.find(p=>p[0]>nowI)||planAll[planAll.length-1];
+    /* Зведення над графіком */
+    const last=act[act.length-1];
+    if(last){
+      const diff=last[1]-planAt(last[0]), toNext=next[1]-last[1];
+      const [ny,nm]=[Math.floor(next[0]/12),next[0]%12];
+      $("cgSum").innerHTML='<div><b></b><span>зараз</span></div><div><b></b><span>до плану</span></div><div><b></b><span></span></div>';
+      const c=$("cgSum").children;
+      c[0].firstChild.textContent=fmt(last[1])+" €";
+      c[1].firstChild.textContent=(diff>=0?"+":"−")+fmt(Math.abs(diff))+" €"; c[1].firstChild.className=diff>=0?"up":"down";
+      c[1].lastChild.textContent=diff>=0?"випереджаєш план":"відстаєш від плану";
+      c[2].firstChild.textContent=toNext>0?fmt(toNext)+" €":"✓";
+      c[2].lastChild.textContent=toNext>0?"до віхи "+fmtK(next[1])+" ("+MONTHS[nm]+")":"віха "+MONTHS[nm]+" "+String(ny).slice(2)+" уже є";
+    } else $("cgSum").innerHTML="";
+    /* Шкала: щільно під дані, крок 1k/2k/5k */
     const vals=[...plan.map(p=>p[1]),...act.map(p=>p[1])];
-    let lo=Math.floor(Math.min(...vals)/5000)*5000, hi=Math.ceil(Math.max(...vals)/5000)*5000; if(hi===lo)hi+=5000;
-    const x=v=>L+(v-m0)/(m1-m0)*(W-L-R), y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
+    const span=Math.max(...vals)-Math.min(...vals), step=span<=6000?1000:span<=14000?2000:5000;
+    let lo=Math.floor((Math.min(...vals)-step*0.3)/step)*step, hi=Math.ceil((Math.max(...vals)+step*0.3)/step)*step;
+    const x=v=>L+(v-m0)/Math.max(1,m1-m0)*(W-L-R), y=v=>T+(1-(v-lo)/(hi-lo))*(H-T-B);
     let s="";
-    for(let v=lo;v<=hi;v+=5000){s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)" stroke-width="1"/><text x="'+(L-8)+'" y="'+(y(v)+4)+'" text-anchor="end">'+fmtK(v)+'</text>'}
-    for(let k=m0;k<=m1;k+=2){const mo=k%12;s+='<text x="'+x(k)+'" y="'+(H-8)+'" text-anchor="middle">'+MONTHS[mo]+(mo===0?" "+String(Math.floor(k/12)).slice(2):"")+'</text>'}
-    s+='<polyline fill="none" stroke="var(--muted)" stroke-opacity=".6" stroke-width="2" stroke-dasharray="5 5" points="'+plan.map(p=>x(p[0])+","+y(p[1])).join(" ")+'"/>';
-    for(const p of plan.slice(1)) s+='<circle cx="'+x(p[0])+'" cy="'+y(p[1])+'" r="3.5" fill="var(--panel)" stroke="var(--muted)" stroke-width="1.5"/>';
+    for(let v=lo;v<=hi;v+=step) s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" stroke="var(--line)"/><text x="'+(L-6)+'" y="'+(y(v)+4)+'" text-anchor="end">'+fmtK(v)+'</text>';
+    const n=m1-m0, every=chartAll?(W<500?3:2):(W<500?2:1);
+    for(let k=m0;k<=m1;k++){if((k-m0)%every)continue;const mo=k%12;
+      s+='<text x="'+x(k)+'" y="'+(H-6)+'" text-anchor="middle">'+MONTHS[mo]+(mo===0?" "+String(Math.floor(k/12)).slice(2):"")+'</text>'}
+    /* Сьогодні */
+    if(nowI>=m0&&nowI<=m1){const tx=x(nowI+(today.getDate()-1)/30);s+='<line x1="'+tx+'" x2="'+tx+'" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--muted)" stroke-opacity=".35"/><text x="'+(tx+4)+'" y="'+(T-8)+'" text-anchor="start">сьогодні</text>'}
+    /* План */
+    s+='<polyline fill="none" stroke="var(--muted)" stroke-opacity=".7" stroke-width="1.5" stroke-dasharray="4 4" points="'+plan.map(p=>x(p[0])+","+y(p[1])).join(" ")+'"/>';
+    const end=plan[plan.length-1]; s+='<text class="lbl" x="'+(x(end[0])+6)+'" y="'+(y(end[1])+4)+'">'+fmtK(end[1])+'</text>';
+    if(next!==end) s+='<circle cx="'+x(next[0])+'" cy="'+y(next[1])+'" r="5" fill="var(--panel)" stroke="var(--accent)" stroke-width="2"/><text x="'+x(next[0])+'" y="'+(y(next[1])-10)+'" text-anchor="middle">'+fmtK(next[1])+'</text>';
+    /* Факт */
     if(act.length){
       const pts=act.map(p=>x(p[0])+","+y(p[1])).join(" ");
-      if(act.length>1) s+='<polygon fill="var(--accent)" fill-opacity=".1" points="'+x(act[0][0])+","+y(lo)+" "+pts+" "+x(act[act.length-1][0])+","+y(lo)+'"/>';
-      s+='<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" points="'+pts+'"/>';
-      const e=act[act.length-1]; s+='<circle cx="'+x(e[0])+'" cy="'+y(e[1])+'" r="5" fill="var(--accent)"/><text x="'+Math.min(x(e[0]),W-R-40)+'" y="'+(y(e[1])-12)+'" text-anchor="middle" style="fill:var(--fg)">'+fmtK(e[1])+'</text>';
+      if(act.length>1){s+='<polygon fill="var(--accent)" fill-opacity=".12" points="'+x(act[0][0])+","+y(lo)+" "+pts+" "+x(act[act.length-1][0])+","+y(lo)+'"/>';
+        s+='<polyline fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" points="'+pts+'"/>'}
+      for(const p of act) s+='<circle cx="'+x(p[0])+'" cy="'+y(p[1])+'" r="4" fill="var(--accent)"/>';
+      const e=act[act.length-1]; s+='<text class="lbl" x="'+Math.max(x(e[0]),L+14)+'" y="'+(y(e[1])+20)+'" text-anchor="middle">'+fmtK(e[1])+'</text>';
     }
     svg.innerHTML=s;
   }
+  let chartAll=false;
+  const setRng=a=>{chartAll=a;$("rng6").className="pill st"+(a?"":" now");$("rngAll").className="pill st"+(a?" now":"");renderChart()};
+  $("rng6").onclick=()=>setRng(false); $("rngAll").onclick=()=>setRng(true);
+  let rzT; window.addEventListener("resize",()=>{clearTimeout(rzT);rzT=setTimeout(renderChart,150)});
+
 
   const iso=x=>x.getFullYear()+"-"+String(x.getMonth()+1).padStart(2,"0")+"-"+String(x.getDate()).padStart(2,"0");
   const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
